@@ -8,30 +8,28 @@ namespace VSClearType {
 	/// <summary>
 	/// ClearType-Konfigurationseinstellungen.
 	/// </summary>
-	internal class ConfigurationSettings {
+	internal sealed class ConfigurationSettings {
 		/// <summary>
 		/// ClearType-Einstellungen.
 		/// </summary>
-		public ClearTypeOptions Options { get; private set; }
+		public ClearTypeOptions Options { get; }
 
 		/// <summary>
 		/// Minimale Höhe oder Breite des Framework Elements.
 		/// </summary>
-		private int minSize = 10;
+		private const int MinimumSize = 10;
 
 		/// <summary>
 		/// Instanziierung der ClearType-Einstellungen.
 		/// </summary>
-		public ConfigurationSettings() {
-			Options = new ClearTypeOptions();
-		}
+		public ConfigurationSettings() => Options = new ClearTypeOptions();
 
 		/// <summary>
 		/// Wende ClearType-Einstellungen auf Element an.
 		/// </summary>
 		/// <param name="element">Element, auf das die ClearType-Einstellungen angewendet werden sollen.</param>
 		private void AdjustObject(FrameworkElement element) {
-			if (element != null && element.ActualHeight >= minSize && element.ActualWidth >= minSize) {
+			if (element != null && element.ActualHeight >= MinimumSize && element.ActualWidth >= MinimumSize) {
 				TextOptions.SetTextFormattingMode(element, Options.Formatting);
 				TextOptions.SetTextRenderingMode(element, Options.Rendering);
 				TextOptions.SetTextHintingMode(element, Options.Hinting);
@@ -59,7 +57,7 @@ namespace VSClearType {
 		private void AdjustVSFrameworkElements() {
 			var frameworkElements = PresentationSource.CurrentSources.OfType<HwndSource>()
 				.Select(handleSource => handleSource.RootVisual).OfType<FrameworkElement>()
-				.Where(x => x != null);
+				.Where(frameworkElement => frameworkElement != null);
 			foreach (var frameworkElement in frameworkElements) {
 				AdjustVisualTree(frameworkElement);
 			}
@@ -69,8 +67,6 @@ namespace VSClearType {
 		/// Wende ClearType-Einstellungen auf Haupt-, Toolfenster und auf Framework 
 		/// Elemente aller detektierten visuellen Bäume der Visual Studio Applikation an.
 		/// </summary>
-		public void UpdateClearType() {
-			AdjustVSFrameworkElements();
-		}
+		public void UpdateClearType() => AdjustVSFrameworkElements();
 	}
 }

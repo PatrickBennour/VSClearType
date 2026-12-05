@@ -5,7 +5,7 @@ namespace VSClearType {
 	/// <summary>
 	/// Einstiegsklasse dieser Visual Studio Extension.
 	/// </summary>
-	internal class VSClearTypeExtension {
+	internal sealed class VSClearTypeExtension : IDisposable {
 		/// <summary>
 		/// Lese-/Schreib-Zugriff auf die Windows Registry.
 		/// </summary>
@@ -19,9 +19,7 @@ namespace VSClearType {
 		/// <summary>
 		/// Initialisierung dieser Visual Studio Extension.
 		/// </summary>
-		public static void Initialize() {
-			Current = new VSClearTypeExtension();
-		}
+		public static void Initialize() => Current = new VSClearTypeExtension();
 
 		/// <summary>
 		/// Initialisiere weitere Komponenten und Ereignisbehandler.
@@ -29,6 +27,7 @@ namespace VSClearType {
 		public VSClearTypeExtension() {
 			ConfigurationRegistry = new ConfigurationRegistry();
 			ConfigurationRegistry.Settings.UpdateClearType();
+			// Ereignishandler, sobald sich das Layout der Visual Studio IDE ändert.
 			Application.Current.MainWindow.LayoutUpdated += AppWindowLayoutUpdated;
 		}
 
@@ -38,8 +37,11 @@ namespace VSClearType {
 		/// </summary>
 		/// <param name="sender">Auslöser des Ereignisses.</param>
 		/// <param name="e">Ereignisinformationen.</param>
-		private void AppWindowLayoutUpdated(object sender, EventArgs e) {
-			ConfigurationRegistry.Settings.UpdateClearType();
-		}
+		private void AppWindowLayoutUpdated(object sender, EventArgs e) => ConfigurationRegistry.Settings.UpdateClearType();
+
+		/// <summary>
+		/// Freigabe reservierter Ressourcen, insbesondere des Ereignishandlers.
+		/// </summary>
+		public void Dispose() => Application.Current.MainWindow.LayoutUpdated -= AppWindowLayoutUpdated;
 	}
 }

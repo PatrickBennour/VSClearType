@@ -1,4 +1,5 @@
 ﻿using System;
+
 using Microsoft.Win32;
 
 namespace VSClearType {
@@ -14,9 +15,12 @@ namespace VSClearType {
 		/// <param name="key">Schlüssel des Subkeys.</param>
 		/// <param name="defaultValue">Standardwert, falls Schlüssel nicht existiert.</param>
 		/// <returns>Wert des Subkeys oder Standardwert, falls Schlüssel nicht existiert.</returns>
-		public static S GetEnum<S>(this RegistryKey registry, string key, S defaultValue) where S : struct {
-			var subKey = (registry.GetValue(key) ?? "") as string;
-			return Enum.TryParse(subKey, out S enumValue) ? enumValue : defaultValue;
+		public static T GetEnum<T>(this RegistryKey registry, string key, T defaultValue) where T : struct, Enum {
+			if (registry.GetValue(key) is not string subKey || !Enum.TryParse(subKey, out T enumValue)) {
+				return defaultValue;
+			}
+
+			return Enum.IsDefined(typeof(T), enumValue) ? enumValue : defaultValue;
 		}
 
 		/// <summary>
@@ -27,8 +31,18 @@ namespace VSClearType {
 		/// <param name="defaultValue">Standardwert, falls Schlüssel nicht existiert.</param>
 		/// <returns>Wert des Subkeys oder Standardwert, falls Schlüssel nicht existiert.</returns>
 		public static bool GetBool(this RegistryKey registry, string key, bool defaultValue) {
-			var subKey = (registry.GetValue(key) ?? "") as string;
-			return bool.TryParse(subKey, out bool boolValue) ? boolValue : defaultValue;
+			var value = registry.GetValue(key);
+
+			switch (value) {
+				case bool boolValue:
+					return boolValue;
+				case int intValue:
+					return intValue != 0;
+				default:
+					return value is string stringValue && bool.TryParse(stringValue, out var parsedValue)
+					? parsedValue
+					: defaultValue;
+			}
 		}
 	}
 }

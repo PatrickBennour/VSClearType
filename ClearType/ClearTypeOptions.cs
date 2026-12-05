@@ -4,7 +4,7 @@ namespace VSClearType {
 	/// <summary>
 	/// ClearType-Einstellungen inklusive Methoden.
 	/// </summary>
-	internal class ClearTypeOptions {
+	internal sealed class ClearTypeOptions {
 		/// <summary>
 		/// Definiert die von der TextFormatter-Klasse unterstützten Formatierungsmethoden.
 		/// </summary>

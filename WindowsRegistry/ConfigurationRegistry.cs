@@ -6,46 +6,31 @@ namespace VSClearType {
 	/// <summary>
 	/// Schreiben und Lesen von Windows Registry-Einträgen.
 	/// </summary>
-	internal class ConfigurationRegistry {
+	internal sealed class ConfigurationRegistry {
 		/// <summary>
 		/// Ablageort für Einstellungen dieser Visual Studio-Extension.
 		/// </summary>
-		const string registryKey = "Software\\VSExtensions\\ClearType";
+		private const string RegistryKey = "Software\\VSExtensions\\ClearType";
 
 		/// <summary>
 		/// Registry-Schlüssel für TextHintingMode.
 		/// </summary>
-		const string hintingKey = "TextHintingMode";
+		private const string HintingKey = "TextHintingMode";
 
 		/// <summary>
 		/// Registry-Schlüssel für TextFormattingMode.
 		/// </summary>
-		const string formattingKey = "TextFormattingMode";
+		private const string FormattingKey = "TextFormattingMode";
 
 		/// <summary>
 		/// Registry-Schlüssel für TextRenderingMode.
 		/// </summary>
-		const string renderingKey = "TextRenderingMode";
-
-		/// <summary>
-		/// Registry-Schlüssel für das Visual Studio Hauptfenster.
-		/// </summary>
-		const string adjustMainWindowKey = "IsEnabled_AdjustVSAppWindow";
-
-		/// <summary>
-		/// Registry-Schlüssel für restliche Visual Studio Toolfenster.
-		/// </summary>
-		const string adjustToolWindowsKey = "IsEnabled_AdjustVSToolWindows";
-
-		/// <summary>
-		/// Registry-Schlüssel für weitere Visual Studio Famework Elemente.
-		/// </summary>
-		const string adjustFrameworkElementsKey = "AdjustFrameworkElements";
+		private const string RenderingKey = "TextRenderingMode";
 
 		/// <summary>
 		/// ClearType-Konfigurationseinstellungen.
 		/// </summary>
-		public ConfigurationSettings Settings { get; private set; }
+		public ConfigurationSettings Settings { get; }
 
 		/// <summary>
 		/// Initialisierung der ClearType-Konfigurationseinstellungen.
@@ -59,29 +44,33 @@ namespace VSClearType {
 		/// Liest alle ClearType-Einstellungen aus der Windows Registry in diese Configuration Settings.
 		/// </summary>
 		public void Load() {
-			var registry = Registry.CurrentUser.OpenSubKey(registryKey);
-			if (registry != null) {
-				Settings.Options.Hinting = registry.GetEnum(hintingKey, DefaultOptions.Hinting);
-				Settings.Options.Formatting = registry.GetEnum(formattingKey, DefaultOptions.Formatting);
-				Settings.Options.Rendering = registry.GetEnum(renderingKey, DefaultOptions.Rendering);
-			} else {
-				Settings.Options.Hinting = DefaultOptions.Hinting;
-				Settings.Options.Formatting = DefaultOptions.Formatting;
-				Settings.Options.Rendering = DefaultOptions.Rendering;
+			using (var registry = Registry.CurrentUser.OpenSubKey(RegistryKey)) {
+				if (registry == null) {
+					// Wiederherstellung der Standardwerte, wenn keine Registry-Einträge vorhanden sind.
+					Settings.Options.Hinting = DefaultOptions.Hinting;
+					Settings.Options.Formatting = DefaultOptions.Formatting;
+					Settings.Options.Rendering = DefaultOptions.Rendering;
+				} else {
+					// Übernahme der Registry-Einträge in die ClearType-Konfigurationseinstellungen.
+					Settings.Options.Hinting = registry.GetEnum(HintingKey, DefaultOptions.Hinting);
+					Settings.Options.Formatting = registry.GetEnum(FormattingKey, DefaultOptions.Formatting);
+					Settings.Options.Rendering = registry.GetEnum(RenderingKey, DefaultOptions.Rendering);
+				}
 			}
 		}
 
 		/// <summary>
-		/// Schreibt alle ClearType-Einstellungen aus diesen Configuration Settings in die Windows Registry.
+		/// Schreibt alle ClearType-Konfigurationseinstellungen in die Windows Registry.
 		/// </summary>
 		public void Save() {
 			try {
-				var subKey = Registry.CurrentUser.CreateSubKey(registryKey);
-				subKey.SetValue(hintingKey, Settings.Options.Hinting.ToString());
-				subKey.SetValue(formattingKey, Settings.Options.Formatting.ToString());
-				subKey.SetValue(renderingKey, Settings.Options.Rendering.ToString());
+				using (var subKey = Registry.CurrentUser.CreateSubKey(RegistryKey)) {
+					subKey.SetValue(HintingKey, Settings.Options.Hinting.ToString());
+					subKey.SetValue(FormattingKey, Settings.Options.Formatting.ToString());
+					subKey.SetValue(RenderingKey, Settings.Options.Rendering.ToString());
+				}
 			} catch (Exception exception) {
-				Debug.WriteLine(exception.ToString());
+				Debug.WriteLine($"ClearType settings could not be saved: {exception}");
 			}
 		}
 	}
