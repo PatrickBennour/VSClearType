@@ -59,12 +59,25 @@ namespace VSClearType {
 		/// Geben Sie in dieser Methode nicht null zurück.
 		/// </returns>
 		protected override async Task InitializeAsync(CancellationToken cancellationToken, IProgress<ServiceProgressData> progress) {
+			await base.InitializeAsync(cancellationToken, progress);
+
 			// Bei asynchroner Initialisierung kann der aktuelle Thread zu diesem Zeitpunkt ein Hintergrundthread sein.
 			// Führen Sie alle Initialisierungen durch, die den UI-Thread erfordern, nachdem Sie zum UI-Thread gewechselt sind.
 			await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
 
 			// Initialisierung der Extension.
 			VSClearTypeExtension.Initialize();
+		}
+
+		/// <summary>
+		/// Freigabe reservierter Ressourcen, insbesondere dieser Visual Studio IDE Extension.
+		/// </summary>
+		/// <param name="disposing">Muss diese Visual Studio IDE Extension noch bereinigt werden?</param>
+		protected override void Dispose(bool disposing) {
+			if (disposing) {
+				VSClearTypeExtension.Current.Dispose();
+			}
+			base.Dispose(disposing);
 		}
 
 		#endregion
